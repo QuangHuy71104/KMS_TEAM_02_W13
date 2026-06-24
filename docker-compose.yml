@@ -39,7 +39,6 @@ services:
       PORT: 5432
       USER: ${POSTGRES_USER:-odoo}
       PASSWORD: ${POSTGRES_PASSWORD:-odoo}
-      KMS_RAG_API_URL: ${KMS_RAG_API_URL:-http://chatbot:8502/rag/ask}
     command:
       - odoo
       - --db_host=db
@@ -76,10 +75,8 @@ services:
       COLLECTION_NAME: ${COLLECTION_NAME:-kms_collection}
       LLM_PROVIDER: ${LLM_PROVIDER:-ollama}
       EMBEDDING_PROVIDER: ${EMBEDDING_PROVIDER:-sentence-transformers}
-      RAG_API_PORT: ${RAG_API_PORT:-8502}
     ports:
       - "${CHATBOT_PORT:-8501}:8501"
-      - "${RAG_API_PORT:-8502}:8502"
     volumes:
       - chatbot_chroma:/app/chroma_db
     networks:

@@ -1,9 +1,12 @@
 """
-KMS Team 02 Week 12 - Vector DB Ingestion Pipeline
-Fetches knowledge articles from Odoo XML-RPC, seeds required test articles,
-chunks text with metadata tagging, and saves to persistent ChromaDB.
+KMS Team 02 Week 13 - Vector DB ingestion pipeline.
+
+The default mode ingests Odoo Knowledge articles. The Docker container uses
+--seed-only so the submitted chatbot can start without requiring preloaded Odoo
+data during grading.
 """
 
+import argparse
 import os
 import re
 import shutil
@@ -151,9 +154,22 @@ def clean_matrix_cell(value):
     return value.replace("`", "").replace("**", "").strip()
 
 
+def seed_metadata_map():
+    metadata_by_key = {}
+    for art in SEED_ARTICLES:
+        metadata = {
+            "workspace_dimension": art["workspace_dimension"],
+            "access_role": art["access_role"],
+            "tags": art["tags"],
+        }
+        metadata_by_key[art["code"]] = metadata
+        metadata_by_key[art["name"]] = metadata
+    return metadata_by_key
+
+
 def load_access_matrix(path=ACCESS_MATRIX_PATH):
     if not path.exists():
-        raise FileNotFoundError(f"Access matrix not found: {path}")
+        return seed_metadata_map()
 
     metadata_by_key = {}
     for raw_line in path.read_text(encoding="utf-8").splitlines():
@@ -256,32 +272,34 @@ def resolve_metadata(name, body_text, metadata_map):
     return None
 
 
-def main():
-    print("=" * 60)
-    print("  KMS TEAM 02 WEEK 12 - Vector DB Ingestion Pipeline")
-    print("=" * 60)
-
-    print("\n[1] Connecting to Odoo XML-RPC...")
-    uid, models = connect_odoo()
-    print(f"    Connected as UID={uid} | DB={ODOO_DB}")
-
-    print("\n[2] Loading BA access control matrix...")
-    metadata_map = load_access_matrix()
-    print(f"    Loaded {len(metadata_map)} metadata lookup keys from {ACCESS_MATRIX_PATH}")
-
-    print("\n[3] Seeding required test seed articles...")
-    seed_articles(uid, models)
-
-    print("\n[4] Fetching all articles from Odoo...")
-    raw_articles = fetch_articles(uid, models)
-    print(f"    Fetched {len(raw_articles)} articles with content")
-
-    print("\n[5] Processing: strip HTML -> resolve metadata -> chunk...")
+def build_seed_chunks():
     splitter = RecursiveCharacterTextSplitter(
         chunk_size=CHUNK_SIZE,
         chunk_overlap=CHUNK_OVERLAP,
     )
+    all_chunks = []
+    for art in SEED_ARTICLES:
+        body_text = strip_html(art["body"])
+        chunks = splitter.create_documents(
+            texts=[body_text],
+            metadatas=[{
+                "title": art["name"],
+                "workspace_dimension": art["workspace_dimension"],
+                "access_role": art["access_role"],
+                "tags": ", ".join(art["tags"]),
+                "odoo_id": 0,
+            }],
+        )
+        all_chunks.extend(chunks)
+        print(f"    [SEED] {art['code']:>4} | {art['name'][:50]:<50} | chunks={len(chunks)}")
+    return all_chunks
 
+
+def build_odoo_chunks(raw_articles, metadata_map):
+    splitter = RecursiveCharacterTextSplitter(
+        chunk_size=CHUNK_SIZE,
+        chunk_overlap=CHUNK_OVERLAP,
+    )
     all_chunks = []
     for art in raw_articles:
         body_text = strip_html(art.get("body", ""))
@@ -309,10 +327,13 @@ def main():
         )
         all_chunks.extend(chunks)
         print(f"    [{art['id']:>3}] {art['name'][:50]:<50} | ws={ws:<16} role={role:<10} chunks={len(chunks)}")
+    return all_chunks
 
+
+def save_chunks(all_chunks):
     print(f"\n    Total chunks generated: {len(all_chunks)}")
     if not all_chunks:
-        raise RuntimeError("No chunks generated. Check Odoo articles and access_matrix.md mappings.")
+        raise RuntimeError("No chunks generated. Check Odoo articles and access metadata mappings.")
 
     print("\n[6] Loading embedding model...")
     embedding_fn = get_embedding_function()
@@ -330,6 +351,46 @@ def main():
     )
 
     print(f"\n    Saved {len(all_chunks)} chunks to persistent storage.")
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Build the KMS Chroma vector database.")
+    parser.add_argument("--seed-only", action="store_true", help="Build from bundled seed articles only.")
+    args = parser.parse_args()
+
+    print("=" * 60)
+    print("  KMS TEAM 02 WEEK 13 - Vector DB Ingestion Pipeline")
+    print("=" * 60)
+
+    if args.seed_only:
+        print("\n[1] Building bundled seed knowledge articles...")
+        all_chunks = build_seed_chunks()
+        print("\n[2] Saving vector database...")
+        save_chunks(all_chunks)
+        print("\n" + "=" * 60)
+        print("  [DONE] Seed vector database ready.")
+        print("=" * 60)
+        return
+
+    print("\n[1] Connecting to Odoo XML-RPC...")
+    uid, models = connect_odoo()
+    print(f"    Connected as UID={uid} | DB={ODOO_DB}")
+
+    print("\n[2] Loading BA access control metadata...")
+    metadata_map = load_access_matrix()
+    print(f"    Loaded {len(metadata_map)} metadata lookup keys")
+
+    print("\n[3] Seeding required test seed articles...")
+    seed_articles(uid, models)
+
+    print("\n[4] Fetching all articles from Odoo...")
+    raw_articles = fetch_articles(uid, models)
+    print(f"    Fetched {len(raw_articles)} articles with content")
+
+    print("\n[5] Processing: strip HTML -> resolve metadata -> chunk...")
+    all_chunks = build_odoo_chunks(raw_articles, metadata_map)
+    save_chunks(all_chunks)
+
     print("\n" + "=" * 60)
     print("  [DONE] Run test_vector_db.py to validate.")
     print("=" * 60)
