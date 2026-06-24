@@ -1,0 +1,95 @@
+services:
+  db:
+    image: postgres:18
+    container_name: kms_team_02_db
+    restart: unless-stopped
+    env_file:
+      - path: .env.example
+      - path: .env
+        required: false
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-odoo17}
+      POSTGRES_USER: ${POSTGRES_USER:-odoo}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-odoo}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-odoo} -d ${POSTGRES_DB:-odoo17}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - kms_internal
+
+  odoo:
+    image: odoo:17.0
+    container_name: kms_team_02_odoo
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file:
+      - path: .env.example
+      - path: .env
+        required: false
+    environment:
+      HOST: db
+      PORT: 5432
+      USER: ${POSTGRES_USER:-odoo}
+      PASSWORD: ${POSTGRES_PASSWORD:-odoo}
+      KMS_RAG_API_URL: ${KMS_RAG_API_URL:-http://chatbot:8502/rag/ask}
+    command:
+      - odoo
+      - --db_host=db
+      - --db_port=5432
+      - --db_user=${POSTGRES_USER:-odoo}
+      - --db_password=${POSTGRES_PASSWORD:-odoo}
+      - --db-filter=^${POSTGRES_DB:-odoo17}$
+      - --addons-path=${ODOO_ADDONS_PATH:-/mnt/extra-addons,/usr/lib/python3/dist-packages/odoo/addons}
+      - --http-port=8069
+    ports:
+      - "${ODOO_PORT:-8069}:8069"
+    volumes:
+      - odoo_data:/var/lib/odoo
+      - ./custom_addons:/mnt/extra-addons:ro
+    networks:
+      - kms_internal
+
+  chatbot:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: kms_team_02_chatbot
+    restart: unless-stopped
+    depends_on:
+      odoo:
+        condition: service_started
+    env_file:
+      - path: .env.example
+      - path: .env
+        required: false
+    environment:
+      ODOO_URL: http://odoo:8069
+      CHROMA_PERSIST_DIR: /app/chroma_db/store
+      COLLECTION_NAME: ${COLLECTION_NAME:-kms_collection}
+      LLM_PROVIDER: ${LLM_PROVIDER:-ollama}
+      EMBEDDING_PROVIDER: ${EMBEDDING_PROVIDER:-sentence-transformers}
+      RAG_API_PORT: ${RAG_API_PORT:-8502}
+    ports:
+      - "${CHATBOT_PORT:-8501}:8501"
+      - "${RAG_API_PORT:-8502}:8502"
+    volumes:
+      - chatbot_chroma:/app/chroma_db
+    networks:
+      - kms_internal
+
+networks:
+  kms_internal:
+    driver: bridge
+
+volumes:
+  postgres_data:
+  odoo_data:
+  chatbot_chroma:
