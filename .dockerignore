@@ -1,0 +1,15 @@
+.git/
+.env
+.env.*
+!.env.example
+chroma_db/
+manual_backups/
+scripts/
+custom_addons/
+docker/odoo-seed/
+__pycache__/
+*.pyc
+*.pyo
+*.log
+*.dump
+.DS_Store

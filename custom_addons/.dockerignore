@@ -1,0 +1,6 @@
+Dockerfile.odoo
+.dockerignore
+__pycache__/
+*.pyc
+*.pyo
+*.log

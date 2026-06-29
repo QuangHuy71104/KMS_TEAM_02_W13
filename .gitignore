@@ -13,4 +13,5 @@ venv/
 *.egg-info/
 *.log
 *.dump
+docker/odoo-seed/filestore/
 .DS_Store

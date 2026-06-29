@@ -91,6 +91,161 @@ SEED_ARTICLES = [
         ),
     },
     {
+        "name": "SO1: CPU/GPU Stock Reservation Check before Sales Order Confirmation",
+        "code": "SO1",
+        "workspace_dimension": "sales",
+        "access_role": "sales",
+        "tags": ["SalesOrder", "Inventory", "CPU", "GPU", "Reservation"],
+        "body": (
+            "<p><strong>SO1 - CPU/GPU Stock Reservation Check before Sales Order Confirmation</strong></p>"
+            "<p>Purpose: This sales SOP prevents confirmation of CPU and GPU sales orders when stock "
+            "is unavailable or already reserved for another customer.</p>"
+            "<p>Before confirming a Sales Order, sales staff must check on-hand quantity, forecasted "
+            "quantity, open deliveries, and existing reservations. The salesperson must reserve stock "
+            "for the quotation only when delivery feasibility is confirmed.</p>"
+            "<p>Required steps: (1) Open the product availability view for each CPU or GPU line. "
+            "(2) Compare on-hand quantity with forecasted quantity. "
+            "(3) Check whether another Sales Order already reserved the same stock. "
+            "(4) Reserve the available stock or request procurement confirmation. "
+            "(5) Do not confirm the Sales Order when quantity is negative, unreserved, or delivery date "
+            "cannot be met. (6) Record the reservation note in the quotation chatter.</p>"
+            "<p>Tags: SalesOrder, Inventory, StockReservation, CPU, GPU, ForecastQuantity</p>"
+        ),
+    },
+    {
+        "name": "SO2: RAM, SSD, and HDD Sales Delivery Backorder Procedure",
+        "code": "SO2",
+        "workspace_dimension": "sales",
+        "access_role": "sales",
+        "tags": ["SalesDelivery", "Backorder", "RAM", "SSD", "HDD"],
+        "body": (
+            "<p><strong>SO2 - RAM, SSD, and HDD Sales Delivery Backorder Procedure</strong></p>"
+            "<p>Purpose: This procedure guides sales staff when RAM, SSD, or HDD items cannot be fully "
+            "delivered and must become a backorder.</p>"
+            "<p>When delivery becomes a backorder, the salesperson must confirm the partial delivery, "
+            "communicate the remaining quantity and revised ETA to the customer, and update the Sales "
+            "Order delivery status before closing the follow-up.</p>"
+            "<p>Backorder handling steps: (1) Verify the delivered quantity and remaining quantity. "
+            "(2) Confirm whether the customer accepts partial delivery. "
+            "(3) Create or validate the backorder in Odoo. "
+            "(4) Send the revised delivery date to the customer. "
+            "(5) Track procurement or warehouse replenishment. "
+            "(6) Close the case only after the customer has received the backorder update.</p>"
+            "<p>Tags: SalesDelivery, Backorder, RAM, SSD, HDD, CustomerUpdate</p>"
+        ),
+    },
+    {
+        "name": "SO3: High-Value Product Pricing Verification before Quotation Approval",
+        "code": "SO3",
+        "workspace_dimension": "sales",
+        "access_role": "sales",
+        "tags": ["Quotation", "Approval", "Pricing", "HighValue", "Margin"],
+        "body": (
+            "<p><strong>SO3 - High-Value Product Pricing Verification before Quotation Approval</strong></p>"
+            "<p>Purpose: This policy defines the quotation approval process for high-value products "
+            "before a quote is sent to the customer.</p>"
+            "<p>For any high-value product quotation, sales staff must verify the current price list, "
+            "discount level, product margin, sales tax, available stock, and approval authority. "
+            "The quotation must not be sent until pricing and margin checks are complete.</p>"
+            "<p>Quotation approval process: (1) Confirm the product is using the current approved "
+            "price list. (2) Review discount percentage and compare it with the allowed sales policy. "
+            "(3) Validate gross margin and flag low-margin exceptions. "
+            "(4) Verify taxes and fiscal position before sending the quotation. "
+            "(5) Check stock availability or expected procurement date. "
+            "(6) Request sales manager approval for high-value or exceptional discount quotations. "
+            "(7) Attach approval notes in Odoo before confirming or sending the quote.</p>"
+            "<p>Tags: QuotationApproval, HighValueProduct, PriceList, Discount, Margin, SalesTax</p>"
+        ),
+    },
+    {
+        "name": "SO4: Sales Tax Verification before Customer Invoice",
+        "code": "SO4",
+        "workspace_dimension": "sales",
+        "access_role": "sales",
+        "tags": ["SalesTax", "Invoice", "Quotation", "VAT"],
+        "body": (
+            "<p><strong>SO4 - Sales Tax Verification before Customer Invoice</strong></p>"
+            "<p>Purpose: This sales finance checklist ensures VAT and tax mapping are correct before "
+            "a quotation becomes an invoice.</p>"
+            "<p>Sales staff must verify quotation totals, product tax mapping, customer fiscal "
+            "position, VAT visibility, and invoice total before releasing the document. If VAT is "
+            "missing or inconsistent, the salesperson must escalate internally before sending the "
+            "invoice to the customer.</p>"
+            "<p>Tags: SalesTax, VAT, Invoice, FiscalPosition, TaxMapping</p>"
+        ),
+    },
+    {
+        "name": "TICKET4: Delivery Delay Customer Response SOP",
+        "code": "TICKET4",
+        "workspace_dimension": "customer_service",
+        "access_role": "public",
+        "tags": ["Helpdesk", "DeliveryDelay", "CustomerResponse"],
+        "body": (
+            "<p><strong>TICKET4 - Delivery Delay Customer Response SOP</strong></p>"
+            "<p>Purpose: This public customer-service SOP explains how to respond when a customer asks "
+            "why an order is late.</p>"
+            "<p>The response must acknowledge the delay, verify the order status and backorder status, "
+            "provide a revised ETA, and document the follow-up in the Helpdesk ticket. Agents should "
+            "avoid blaming internal teams and should give the customer a clear next update time.</p>"
+            "<p>Steps: (1) Apologize and acknowledge the customer's concern. "
+            "(2) Check Odoo delivery, stock, and backorder status. "
+            "(3) Provide the most accurate revised ETA available. "
+            "(4) Record the promised follow-up date in the ticket. "
+            "(5) Escalate to sales or warehouse if the ETA is missing or high risk.</p>"
+            "<p>Tags: Helpdesk, DeliveryDelay, CustomerResponse, Backorder, ETA</p>"
+        ),
+    },
+    {
+        "name": "TICKET5: Price and Tax Explanation Customer Response",
+        "code": "TICKET5",
+        "workspace_dimension": "customer_service",
+        "access_role": "public",
+        "tags": ["Helpdesk", "Price", "Tax", "VAT"],
+        "body": (
+            "<p><strong>TICKET5 - Price and Tax Explanation Customer Response</strong></p>"
+            "<p>Purpose: This public response guide helps customer service explain price, VAT, and tax "
+            "questions without exposing internal sales-only notes.</p>"
+            "<p>If a customer says VAT is missing from an invoice, explain that the team will verify "
+            "quotation totals, invoice totals, tax mapping, and customer fiscal position. The agent "
+            "should acknowledge the concern, avoid guessing, and escalate internally if the tax setup "
+            "appears incorrect.</p>"
+            "<p>Tags: Helpdesk, VAT, TaxExplanation, CustomerInvoice, PriceClarification</p>"
+        ),
+    },
+    {
+        "name": "TICKET6: Defective Hardware Warranty Evidence Checklist",
+        "code": "TICKET6",
+        "workspace_dimension": "customer_service",
+        "access_role": "public",
+        "tags": ["Helpdesk", "Warranty", "DefectiveHardware", "Evidence"],
+        "body": (
+            "<p><strong>TICKET6 - Defective Hardware Warranty Evidence Checklist</strong></p>"
+            "<p>Purpose: This public warranty checklist defines what evidence is needed when a customer "
+            "reports defective hardware.</p>"
+            "<p>Required warranty evidence includes serial number, purchase proof, customer contact "
+            "details, order or invoice reference, defect description, photos or videos of the defect, "
+            "error logs when available, and the troubleshooting steps already attempted.</p>"
+            "<p>Tags: Warranty, DefectiveHardware, SerialNumber, PurchaseProof, Evidence</p>"
+        ),
+    },
+    {
+        "name": "TICKET7: Warranty Request Follow-up and Escalation SOP",
+        "code": "TICKET7",
+        "workspace_dimension": "customer_service",
+        "access_role": "public",
+        "tags": ["Helpdesk", "Warranty", "Escalation"],
+        "body": (
+            "<p><strong>TICKET7 - Warranty Request Follow-up and Escalation SOP</strong></p>"
+            "<p>Purpose: This SOP defines how customer service follows up after collecting warranty "
+            "evidence for defective hardware.</p>"
+            "<p>After evidence is collected, the agent must confirm receipt, verify warranty status, "
+            "escalate to technical support or supplier service when required, and give the customer "
+            "the next update time. Missing serial number, purchase proof, or defect evidence must be "
+            "requested before approval.</p>"
+            "<p>Tags: Warranty, Escalation, CustomerFollowUp, TechnicalSupport</p>"
+        ),
+    },
+    {
         "name": "GEN1: General Workspace Conduct Guideline",
         "code": "GEN1",
         "workspace_dimension": "public",

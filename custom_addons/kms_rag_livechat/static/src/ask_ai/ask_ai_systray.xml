@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="kms_rag_livechat.KmsAskAISystray">
+        <Dropdown
+            position="'bottom-end'"
+            menuClass="'o_kms_ask_ai_menu p-0'"
+            togglerClass="'o_kms_ask_ai_toggler'"
+            beforeOpen.bind="focusInput"
+        >
+            <t t-set-slot="toggler">
+                <span class="o_kms_ask_ai_logo" aria-hidden="true">AI</span>
+                <span class="o_kms_ask_ai_label d-none d-xl-inline">Ask AI</span>
+            </t>
+            <t t-set-slot="default">
+                <div class="o_kms_ask_ai_panel">
+                    <div class="o_kms_ask_ai_header">
+                        <div class="o_kms_ask_ai_title">
+                            <span class="o_kms_ask_ai_logo" aria-hidden="true">AI</span>
+                            <span>Ask AI</span>
+                        </div>
+                        <div class="o_kms_ask_ai_header_actions">
+                            <span t-if="state.role" class="o_kms_ask_ai_role" t-esc="state.role"/>
+                            <button
+                                type="button"
+                                class="btn btn-link o_kms_ask_ai_icon_btn"
+                                title="Clear conversation"
+                                t-on-click="clearConversation"
+                            >
+                                <i class="fa fa-trash-o"/>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="o_kms_ask_ai_body" t-ref="messages">
+                        <div t-if="!hasMessages" class="o_kms_ask_ai_empty">
+                            <div class="o_kms_ask_ai_empty_title">
+                                <span class="o_kms_ask_ai_logo" aria-hidden="true">AI</span>
+                                <span>Ask AI</span>
+                            </div>
+                            <div class="o_kms_ask_ai_empty_text">Hello, what can I help you with?</div>
+                            <div class="o_kms_ask_ai_suggestions">
+                                <button
+                                    t-foreach="suggestions"
+                                    t-as="suggestion"
+                                    t-key="suggestion"
+                                    type="button"
+                                    class="o_kms_ask_ai_suggestion"
+                                    t-on-click="() => this.submit(suggestion)"
+                                    t-esc="suggestion"
+                                />
+                            </div>
+                        </div>
+
+                        <div
+                            t-foreach="state.messages"
+                            t-as="message"
+                            t-key="message.id"
+                            t-att-class="'o_kms_ask_ai_message o_kms_ask_ai_message_' + message.role"
+                        >
+                            <div class="o_kms_ask_ai_author">
+                                <t t-if="message.role === 'user'">You</t>
+                                <t t-else="">Ask AI</t>
+                            </div>
+                            <div class="o_kms_ask_ai_bubble">
+                                <div class="o_kms_ask_ai_answer" t-esc="message.content"/>
+                                <div t-if="message.fallbackReason" class="o_kms_ask_ai_notice">
+                                    <i class="fa fa-info-circle me-1"/>
+                                    <span t-esc="message.fallbackReason"/>
+                                </div>
+                                <div t-if="message.sources &amp;&amp; message.sources.length" class="o_kms_ask_ai_sources">
+                                    <div class="o_kms_ask_ai_sources_title">Sources</div>
+                                    <div
+                                        t-foreach="message.sources"
+                                        t-as="source"
+                                        t-key="source_index"
+                                        class="o_kms_ask_ai_source"
+                                    >
+                                        <div class="o_kms_ask_ai_source_name" t-esc="source.title || 'Untitled'"/>
+                                        <div class="o_kms_ask_ai_source_meta">
+                                            <span t-esc="source.workspace_dimension || 'unknown'"/>
+                                            <span>Score <t t-esc="this.formatScore(source.score)"/></span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div t-if="state.loading" class="o_kms_ask_ai_loading">
+                            <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"/>
+                            <span>Retrieving approved knowledge...</span>
+                        </div>
+                    </div>
+
+                    <form class="o_kms_ask_ai_composer" t-on-submit.prevent="() => this.submit()">
+                        <textarea
+                            t-ref="input"
+                            t-model="state.input"
+                            rows="1"
+                            class="o_kms_ask_ai_input"
+                            placeholder="Message Ask AI..."
+                            t-on-keydown="onInputKeydown"
+                        />
+                        <button
+                            type="submit"
+                            class="btn o_kms_ask_ai_send"
+                            t-att-disabled="!canSend"
+                            title="Send"
+                        >
+                            <i class="fa fa-paper-plane-o"/>
+                        </button>
+                    </form>
+                </div>
+            </t>
+        </Dropdown>
+    </t>
+</templates>

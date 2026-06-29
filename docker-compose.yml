@@ -5,6 +5,7 @@ services:
     restart: unless-stopped
     env_file:
       - path: .env.example
+        required: false
       - path: .env
         required: false
     environment:
@@ -23,15 +24,46 @@ services:
     networks:
       - kms_internal
 
-  odoo:
-    image: odoo:17.0
-    container_name: kms_team_02_odoo
-    restart: unless-stopped
+  odoo-data-restore:
+    build:
+      context: ./docker/odoo-seed
+      dockerfile: Dockerfile
+    image: wanwi71104/kms-team-02-odoo-data:latest
+    container_name: kms_team_02_odoo_data_restore
+    restart: "no"
     depends_on:
       db:
         condition: service_healthy
     env_file:
       - path: .env.example
+        required: false
+      - path: .env
+        required: false
+    environment:
+      POSTGRES_HOST: db
+      POSTGRES_PORT: 5432
+      POSTGRES_DB: ${POSTGRES_DB:-odoo17}
+      POSTGRES_USER: ${POSTGRES_USER:-odoo}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-odoo}
+      FORCE_RESTORE_ODOO_DATA: ${FORCE_RESTORE_ODOO_DATA:-false}
+    volumes:
+      - odoo_data:/var/lib/odoo
+    networks:
+      - kms_internal
+
+  odoo:
+    build:
+      context: ./custom_addons
+      dockerfile: Dockerfile.odoo
+    image: wanwi71104/kms-team-02-odoo:17.0
+    container_name: kms_team_02_odoo
+    restart: unless-stopped
+    depends_on:
+      odoo-data-restore:
+        condition: service_completed_successfully
+    env_file:
+      - path: .env.example
+        required: false
       - path: .env
         required: false
     environment:
@@ -39,6 +71,9 @@ services:
       PORT: 5432
       USER: ${POSTGRES_USER:-odoo}
       PASSWORD: ${POSTGRES_PASSWORD:-odoo}
+      KMS_RAG_API_URL: ${KMS_RAG_API_URL:-http://chatbot:8502/rag/ask}
+      KMS_RAG_PROVIDER: ${KMS_RAG_PROVIDER:-mock}
+      KMS_RAG_API_TIMEOUT: ${KMS_RAG_API_TIMEOUT:-120}
     command:
       - odoo
       - --db_host=db
@@ -67,6 +102,7 @@ services:
         condition: service_started
     env_file:
       - path: .env.example
+        required: false
       - path: .env
         required: false
     environment:
@@ -75,8 +111,14 @@ services:
       COLLECTION_NAME: ${COLLECTION_NAME:-kms_collection}
       LLM_PROVIDER: ${LLM_PROVIDER:-ollama}
       EMBEDDING_PROVIDER: ${EMBEDDING_PROVIDER:-sentence-transformers}
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-llama3.2:1b}
+      RAG_MIN_RELEVANCE: ${RAG_MIN_RELEVANCE:-0.0}
+      RAG_EXTRACTIVE_MIN_SCORE: ${RAG_EXTRACTIVE_MIN_SCORE:-0.25}
+      RAG_MAX_CONTEXT_CHARS: ${RAG_MAX_CONTEXT_CHARS:-6000}
     ports:
       - "${CHATBOT_PORT:-8501}:8501"
+      - "${RAG_API_PORT:-8502}:8502"
     volumes:
       - chatbot_chroma:/app/chroma_db
     networks:
